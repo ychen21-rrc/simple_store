@@ -10,19 +10,19 @@ csv_text = File.read(csv_path)
 rows = CSV.parse(csv_text, headers: true)
 
 rows.each_with_index do |row, idx|
-  # 统一处理表头：去首尾空格、转小写、空白转下划线
+  # Normalize headers: strip whitespace, downcase, and replace spaces with underscores
   h = row.to_h.transform_keys { |k| k.to_s.strip.downcase.gsub(/\s+/, "_") }
 
-  # 兼容 name/title、stock_quantity/stock_quantity(带空格)
+  # sure compatibility with both name/title and stock_quantity/stock_quantity (with space)
   title        = (h["title"] || h["name"]).to_s.strip
   description  = h["description"].to_s.strip
   price        = h["price"].to_s.strip
-  stock_qty    = (h["stock_quantity"] || h["stock_quantity"]).to_s.strip # 兼容性保底
+  stock_qty    = (h["stock_quantity"] || h["stock_quantity"]).to_s.strip
   stock_qty    = (stock_qty.empty? ? nil : stock_qty).to_i
   category_name= h["category"].to_s.strip
 
   if title.empty?
-    warn "[WARN] Row #{idx+1}: title/name 为空，已跳过。内容：#{row.inspect}"
+    warn "[WARN] Row #{idx+1}: title/name is empty, skipped. Content: #{row.inspect}"
     next
   end
 
