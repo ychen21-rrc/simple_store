@@ -1,28 +1,40 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
-
-
-require 'faker'
+# db/seeds.rb
+require "csv"
 
 Product.destroy_all
+Category.destroy_all
 
-# 676 = 26 x 26，sure exactly 676 products, a simple double loop
-26.times do
-  26.times do
-    Product.create!(
-      title: Faker::Commerce.product_name,
-      description: Faker::Lorem.paragraph(sentence_count: 2),
-      price: Faker::Commerce.price(range: 1.0..999.99),
-      stock_quantity: Faker::Number.between(from: 0, to: 500)
-    )
+csv_path = Rails.root.join("db/products.csv")
+csv_text = File.read(csv_path)
+
+rows = CSV.parse(csv_text, headers: true)
+
+rows.each_with_index do |row, idx|
+  # 统一处理表头：去首尾空格、转小写、空白转下划线
+  h = row.to_h.transform_keys { |k| k.to_s.strip.downcase.gsub(/\s+/, "_") }
+
+  # 兼容 name/title、stock_quantity/stock_quantity(带空格)
+  title        = (h["title"] || h["name"]).to_s.strip
+  description  = h["description"].to_s.strip
+  price        = h["price"].to_s.strip
+  stock_qty    = (h["stock_quantity"] || h["stock_quantity"]).to_s.strip # 兼容性保底
+  stock_qty    = (stock_qty.empty? ? nil : stock_qty).to_i
+  category_name= h["category"].to_s.strip
+
+  if title.empty?
+    warn "[WARN] Row #{idx+1}: title/name 为空，已跳过。内容：#{row.inspect}"
+    next
   end
+
+  category = Category.find_or_create_by!(name: category_name.presence || "Uncategorized")
+
+  Product.create!(
+    title: title,
+    description: description.presence || "N/A",
+    price: price.to_f,
+    stock_quantity: stock_qty || 0,
+    category: category
+  )
 end
 
-puts "Seeded #{Product.count} products."
+puts "Categories: #{Category.count}, Products: #{Product.count}"
