@@ -4,6 +4,7 @@
     <li>
       <%= link_to p.title, product_path(p) %>
       — $<%= p.price %> — Stock: <%= p.stock_quantity %>
+      — Category: <%= p.category&.name %>
     </li>
   <% end %>
 </ul>
